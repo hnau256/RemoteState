@@ -1,15 +1,15 @@
 package org.hnau.remotestate.test.app.model
 
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.serialization.Serializable
+import org.hnau.commons.app.model.messages.SharedMessagesHolder
+import org.hnau.commons.gen.fold.annotations.Fold
 import org.hnau.commons.kotlin.getOrInit
 import org.hnau.commons.kotlin.toAccessor
 import org.hnau.remotestate.test.common.AddNoteError
 import org.hnau.remotestate.test.common.TestRootState
-import org.hnau.remotestate.utils.core.RemoteCallError
+import org.hnau.remotestate.common.CallError
 
 class ConnectedModel(
     scope: CoroutineScope,
@@ -22,18 +22,31 @@ class ConnectedModel(
         var notes: NotesModel.Skeleton? = null,
     )
 
-    private val errorsChannel: Channel<RemoteCallError<AddNoteError>> = Channel(Channel.UNLIMITED)
+    @Fold
+    sealed interface Message {
 
-    val errors: Flow<RemoteCallError<AddNoteError>> = errorsChannel.receiveAsFlow()
+        data class CallFailed(
+            val error: CallError,
+        ) : Message
 
-    private val onError: (RemoteCallError<AddNoteError>) -> Unit = { error ->
-        errorsChannel.trySend(error)
+        data class AddNoteFailed(
+            val error: AddNoteError,
+        ) : Message
+    }
+
+    private val messagesHolder: SharedMessagesHolder<Message> = SharedMessagesHolder()
+
+    val messages: Flow<Message>
+        get() = messagesHolder.messages
+
+    private val onCallFailed: (CallError) -> Unit = { error ->
+        messagesHolder.sendMessage(Message.CallFailed(error))
     }
 
     val counter: CounterModel = CounterModel(
         scope = scope,
         state = root.counter,
-        onError = onError,
+        onCallFailed = onCallFailed,
     )
 
     val notes: NotesModel = NotesModel(
@@ -42,12 +55,13 @@ class ConnectedModel(
         skeleton = skeleton::notes
             .toAccessor()
             .getOrInit { NotesModel.Skeleton() },
-        onError = onError,
+        onCallFailed = onCallFailed,
+        onAddNoteFailed = { error -> messagesHolder.sendMessage(Message.AddNoteFailed(error)) },
     )
 
     val calls: CallsModel = CallsModel(
         scope = scope,
         state = root.calls,
-        onError = onError,
+        onCallFailed = onCallFailed,
     )
 }

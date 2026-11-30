@@ -12,8 +12,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.text.KeyboardOptions
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.map
 import org.hnau.commons.app.projector.fractal.SButton
 import org.hnau.commons.app.projector.fractal.SPanel
 import org.hnau.commons.app.projector.fractal.SScreen
@@ -27,15 +26,17 @@ import org.hnau.commons.app.projector.fractal.table.lazy.Subtable
 import org.hnau.commons.app.projector.fractal.table.lazy.cell
 import org.hnau.commons.app.projector.fractal.table.lazy.cells
 import org.hnau.commons.app.projector.fractal.table.lazy.item
+import org.hnau.commons.app.projector.uikit.bubble.Bubble
 import org.hnau.commons.app.projector.uikit.bubble.BubblesShower
+import org.hnau.commons.app.projector.uikit.bubble.showBubbles
 import org.hnau.commons.app.projector.uikit.line.weight
 import org.hnau.commons.app.projector.utils.Drawable
 import org.hnau.commons.app.projector.utils.Orientation
 import org.hnau.commons.app.projector.utils.TitleOrIcon
 import org.hnau.commons.gen.pipe.annotations.Pipe
 import org.hnau.remotestate.test.app.model.ConnectedModel
+import org.hnau.remotestate.test.app.model.fold
 import org.hnau.remotestate.test.common.fold
-import org.hnau.remotestate.utils.ui.toBubble
 
 class ConnectedProjector(
     scope: CoroutineScope,
@@ -52,21 +53,24 @@ class ConnectedProjector(
     }
 
     init {
-        model
-            .errors
-            .onEach { error ->
-                dependencies.bubblesShower.showBubble(
-                    error.toBubble(
-                        callErrorMessage = dependencies.localization.callError,
-                    ) { addNoteError ->
-                        addNoteError.fold(
-                            ifBlank = { dependencies.localization.noteIsBlank },
-                            ifDuplicate = { dependencies.localization.noteIsDuplicate },
+        dependencies.bubblesShower.showBubbles(
+            scope = scope,
+            bubbles = model
+                .messages
+                .map { message ->
+                    message
+                        .fold(
+                            ifCallFailed = { dependencies.localization.callError },
+                            ifAddNoteFailed = { addNoteError ->
+                                addNoteError.fold(
+                                    ifBlank = { dependencies.localization.noteIsBlank },
+                                    ifDuplicate = { dependencies.localization.noteIsDuplicate },
+                                )
+                            },
                         )
-                    },
-                )
-            }
-            .launchIn(scope)
+                        .let(::Bubble)
+                },
+        )
     }
 
     private val newNote: InputProjector = model

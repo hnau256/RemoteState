@@ -17,8 +17,7 @@ Every remote value is addressed by its path in the tree, for example `loginState
 | `common` | `RemoteState`, `RemoteMap`, `RemoteFunction`, wire protocol. Depend on it from the module with your state classes. |
 | `server` | `Route.remoteState(...)`: a Ktor WebSocket route that serves the state tree.                                          |
 | `client` | `HttpClient.connectRemoteState(...)`: connects, reconnects and exposes the mirrored tree as a `StateFlow`.              |
-| `utils:core` | `RemoteCallError` and `toRemoteCallResult`: one error type for call errors and domain errors of a result.         |
-| `utils:ui` | Compose helpers on top of hnau commons: `ConnectionStateContent` for connection screens and `RemoteCallError.toBubble`. |
+| `utils:ui` | Compose helpers on top of hnau commons: `ConnectionStateContent` for connection screens. |
 
 All modules are multiplatform. `utils:ui` targets Android, desktop and wasm.
 

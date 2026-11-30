@@ -8,7 +8,6 @@ kotlin {
         commonMain {
             dependencies {
                 api(project(":client"))
-                api(project(":utils:core"))
                 api(hnau.commons.app.projector)
             }
         }

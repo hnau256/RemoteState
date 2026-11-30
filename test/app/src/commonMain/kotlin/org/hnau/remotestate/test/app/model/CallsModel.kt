@@ -6,23 +6,22 @@ import org.hnau.commons.kotlin.coroutines.ActionOrElse
 import org.hnau.commons.kotlin.coroutines.CancelOrInProgress
 import org.hnau.commons.kotlin.coroutines.actionOrInProgressIfExecuting
 import org.hnau.remotestate.client.invokeCatching
+import org.hnau.remotestate.common.CallError
 import org.hnau.remotestate.test.common.CallsState
-import org.hnau.remotestate.utils.core.RemoteCallError
-import org.hnau.remotestate.utils.core.toRemoteCallResult
 
 class CallsModel(
     scope: CoroutineScope,
     state: CallsState,
-    onError: (RemoteCallError<Nothing>) -> Unit,
+    onCallFailed: (CallError) -> Unit,
 ) {
 
     val slow: StateFlow<ActionOrElse<Unit, CancelOrInProgress.InProgress>> =
         actionOrInProgressIfExecuting(scope) {
-            state.slow.invokeCatching().toRemoteCallResult().onLeft(onError)
+            state.slow.invokeCatching().onLeft(onCallFailed)
         }
 
     val fail: StateFlow<ActionOrElse<Unit, CancelOrInProgress.InProgress>> =
         actionOrInProgressIfExecuting(scope) {
-            state.fail.invokeCatching().toRemoteCallResult().onLeft(onError)
+            state.fail.invokeCatching().onLeft(onCallFailed)
         }
 }

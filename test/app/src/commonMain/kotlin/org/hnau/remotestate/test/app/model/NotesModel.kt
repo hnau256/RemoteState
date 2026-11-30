@@ -16,18 +16,17 @@ import org.hnau.commons.kotlin.coroutines.actionOrInProgressIfExecuting
 import org.hnau.commons.kotlin.coroutines.flow.state.mapListReusable
 import org.hnau.commons.kotlin.coroutines.flow.state.mapState
 import org.hnau.commons.kotlin.coroutines.flow.state.mutable.toMutableStateFlowAsInitial
-import org.hnau.commons.kotlin.it
 import org.hnau.remotestate.client.invokeCatching
+import org.hnau.remotestate.common.CallError
 import org.hnau.remotestate.test.common.AddNoteError
 import org.hnau.remotestate.test.common.NotesState
-import org.hnau.remotestate.utils.core.RemoteCallError
-import org.hnau.remotestate.utils.core.toRemoteCallResult
 
 class NotesModel(
     scope: CoroutineScope,
     state: NotesState,
     private val skeleton: Skeleton,
-    onError: (RemoteCallError<AddNoteError>) -> Unit,
+    onCallFailed: (CallError) -> Unit,
+    onAddNoteFailed: (AddNoteError) -> Unit,
 ) {
 
     @Serializable
@@ -62,7 +61,7 @@ class NotesModel(
             NoteModel(
                 scope = scope,
                 state = note,
-                onError = onError,
+                onCallFailed = onCallFailed,
             )
         }
 
@@ -71,10 +70,14 @@ class NotesModel(
             state
                 .add
                 .invokeCatching(title.valueOrError.value.merge())
-                .toRemoteCallResult(::it)
                 .fold(
-                    ifLeft = onError,
-                    ifRight = { skeleton.title.state.value = "" },
+                    ifLeft = onCallFailed,
+                    ifRight = { result ->
+                        result.fold(
+                            ifLeft = onAddNoteFailed,
+                            ifRight = { skeleton.title.state.value = "" },
+                        )
+                    },
                 )
         }
 }

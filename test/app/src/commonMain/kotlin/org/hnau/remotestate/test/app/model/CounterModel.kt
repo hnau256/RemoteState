@@ -6,25 +6,24 @@ import org.hnau.commons.kotlin.coroutines.ActionOrElse
 import org.hnau.commons.kotlin.coroutines.CancelOrInProgress
 import org.hnau.commons.kotlin.coroutines.actionOrInProgressIfExecuting
 import org.hnau.remotestate.client.invokeCatching
+import org.hnau.remotestate.common.CallError
 import org.hnau.remotestate.test.common.CounterState
-import org.hnau.remotestate.utils.core.RemoteCallError
-import org.hnau.remotestate.utils.core.toRemoteCallResult
 
 class CounterModel(
     scope: CoroutineScope,
     state: CounterState,
-    onError: (RemoteCallError<Nothing>) -> Unit,
+    onCallFailed: (CallError) -> Unit,
 ) {
 
     val value: StateFlow<Int> = state.value.state
 
     val increment: StateFlow<ActionOrElse<Unit, CancelOrInProgress.InProgress>> =
         actionOrInProgressIfExecuting(scope) {
-            state.increment.invokeCatching().toRemoteCallResult().onLeft(onError)
+            state.increment.invokeCatching().onLeft(onCallFailed)
         }
 
     val decrement: StateFlow<ActionOrElse<Unit, CancelOrInProgress.InProgress>> =
         actionOrInProgressIfExecuting(scope) {
-            state.decrement.invokeCatching().toRemoteCallResult().onLeft(onError)
+            state.decrement.invokeCatching().onLeft(onCallFailed)
         }
 }

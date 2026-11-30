@@ -6,20 +6,19 @@ import org.hnau.commons.kotlin.coroutines.ActionOrElse
 import org.hnau.commons.kotlin.coroutines.CancelOrInProgress
 import org.hnau.commons.kotlin.coroutines.actionOrInProgressIfExecuting
 import org.hnau.remotestate.client.invokeCatching
+import org.hnau.remotestate.common.CallError
 import org.hnau.remotestate.test.common.NoteState
-import org.hnau.remotestate.utils.core.RemoteCallError
-import org.hnau.remotestate.utils.core.toRemoteCallResult
 
 class NoteModel(
     scope: CoroutineScope,
     state: NoteState,
-    onError: (RemoteCallError<Nothing>) -> Unit,
+    onCallFailed: (CallError) -> Unit,
 ) {
 
     val title: String = state.title
 
     val remove: StateFlow<ActionOrElse<Unit, CancelOrInProgress.InProgress>> =
         actionOrInProgressIfExecuting(scope) {
-            state.remove.invokeCatching().toRemoteCallResult().onLeft(onError)
+            state.remove.invokeCatching().onLeft(onCallFailed)
         }
 }
