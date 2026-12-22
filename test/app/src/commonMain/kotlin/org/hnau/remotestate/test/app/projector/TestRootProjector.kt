@@ -30,7 +30,7 @@ class TestRootProjector(
     private val dependencies: Dependencies,
 ) {
 
-    @Pipe
+    @Pipe(fromArguments = true)
     interface Dependencies {
 
         val localization: Localization

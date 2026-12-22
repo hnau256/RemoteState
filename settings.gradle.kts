@@ -10,12 +10,12 @@ pluginManagement {
 }
 
 plugins {
-    id("org.hnau.plugin.settings") version "1.31.0"
+    id("org.hnau.plugin.settings") version "1.34.7"
 }
 
 hnau {
     publish {
-        version = "1.5.0"
+        version = "1.6.0"
         gitUrl = "https://github.com/hnau256/remote_state"
         exclude = listOf(
             ":test:common",
